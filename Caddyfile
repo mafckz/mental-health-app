@@ -1,0 +1,56 @@
+# ────── Caddyfile — Mental Health App ──────
+# Replace :80 with your domain after DNS is set up:
+#   mentalhealth.your-domain.ru {
+#       ...
+#   }
+
+:80 {
+    # Root: redirect to /app
+    redir / /app
+
+    # PWA static assets
+    handle /manifest.json {
+        root * /srv
+        file_server
+    }
+    handle /sw.js {
+        root * /srv
+        file_server
+    }
+    handle /icons/* {
+        root * /srv
+        file_server
+    }
+
+    # Frontend SPA
+    handle /app {
+        reverse_proxy app:8000
+    }
+    handle /app/* {
+        reverse_proxy app:8000
+    }
+
+    # API
+    handle /api/* {
+        reverse_proxy app:8000
+    }
+
+    # Health check
+    handle /health {
+        reverse_proxy app:8000
+    }
+
+    # Default: redirect to app
+    handle {
+        redir / /app
+    }
+
+    # Production hardening
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        -Server
+    }
+
+    encode gzip
+}

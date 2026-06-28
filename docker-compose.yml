@@ -1,0 +1,43 @@
+# ────── Mental Health App — Docker Compose ──────
+# Stack: Caddy (HTTPS + reverse proxy) + FastAPI + SQLite
+version: "3.8"
+
+services:
+  # ─── Caddy: auto-HTTPS reverse proxy ───
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - ./frontend-web/icons:/srv/icons:ro
+      - ./frontend-web/manifest.json:/srv/manifest.json:ro
+      - ./frontend-web/sw.js:/srv/sw.js:ro
+    depends_on:
+      - app
+    networks:
+      - mh-net
+
+  # ─── FastAPI backend ───
+  app:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - app_data:/app/data              # SQLite DB persists across restarts
+      - ./frontend-web:/app/frontend-web:ro  # Live HTML reload (dev only, remove in prod)
+    environment:
+      - DATABASE_URL=sqlite:////app/data/mental_health.db
+    networks:
+      - mh-net
+
+volumes:
+  caddy_data:
+  app_data:
+
+networks:
+  mh-net:

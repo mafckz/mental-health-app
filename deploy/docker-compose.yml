@@ -1,0 +1,66 @@
+# Mental Health App — Docker Compose (Production)
+# Usage: docker compose up -d
+
+version: "3.8"
+
+services:
+  # ──────────── PostgreSQL ────────────
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-mentalhealth}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_in_production}
+      POSTGRES_DB: ${DB_NAME:-mentalhealth}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-mentalhealth} -d ${DB_NAME:-mentalhealth}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  # ──────────── Backend (FastAPI) ────────────
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-mentalhealth}:${DB_PASSWORD:-change_me_in_production}@db:5432/${DB_NAME:-mentalhealth}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-in-production}
+      HOST: 0.0.0.0
+      PORT: 8000
+    networks:
+      - app-network
+
+  # ──────────── Nginx (reverse proxy) ────────────
+  nginx:
+    image: nginx:1.27-alpine
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - static_data:/app/static:ro
+      # SSL certs (mount from host)
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  pgdata:
+  static_data:
+
+networks:
+  app-network:
+    driver: bridge

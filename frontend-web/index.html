@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mental Health App</title>
+
+<!-- PWA Meta -->
+<meta name="theme-color" content="#4B7BEC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mental Health">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+<link rel="apple-touch-icon" href="/icons/icon-512.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+body{background:#F5F6FA;min-height:100vh;}
+.hidden{display:none!important}
+
+/* --- Auth --- */
+#auth-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+#auth-screen .logo{font-size:64px;margin-bottom:10px}
+#auth-screen h1{color:#4B7BEC;font-size:26px;margin-bottom:4px}
+#auth-screen .sub{color:#636E72;font-size:13px;margin-bottom:24px}
+#auth-screen .card{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:360px;box-shadow:0 4px 15px rgba(0,0,0,.1)}
+#auth-screen .card h2{text-align:center;margin-bottom:16px;color:#2D3436}
+#auth-screen input{width:100%;padding:14px;border-radius:10px;border:1px solid #DFE6E9;background:#F5F6FA;font-size:15px;margin-bottom:12px}
+#auth-screen button{width:100%;padding:14px;border-radius:12px;border:none;background:#4B7BEC;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+#auth-screen button:disabled{opacity:.5}
+#auth-screen .switch{text-align:center;margin-top:12px;color:#4B7BEC;font-size:13px;cursor:pointer}
+#auth-screen .err{color:#E17055;text-align:center;margin-top:10px;font-size:13px}
+
+/* --- Menu --- */
+#menu-screen{padding:20px}
+#menu-screen .greet{font-size:26px;font-weight:700;color:#2D3436;margin-bottom:4px}
+#menu-screen .greet-sub{color:#636E72;margin-bottom:20px}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.menu-card{border-radius:16px;padding:20px;min-height:130px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:transform .15s}
+.menu-card:active{transform:scale(.97)}
+.menu-card .emoji{font-size:36px;margin-bottom:10px}
+.menu-card .title{font-size:17px;font-weight:700;line-height:1.3}
+.menu-card .subtitle{font-size:12px;color:#636E72;margin-top:4px}
+.card-bdi{background:#EBF0FF}.card-bdi .title{color:#4B7BEC}
+.card-diary{background:#F4ECFF}.card-diary .title{color:#8854D0}
+.card-process{background:#F0F0F0}.card-process .title{color:#636E72}
+.card-music{background:#F0F0F0}.card-music .title{color:#636E72}
+
+/* --- Top Bar --- */
+.topbar{display:flex;align-items:center;padding:16px 20px;background:#F5F6FA;gap:12px}
+.topbar .back-btn{font-size:22px;cursor:pointer;color:#4B7BEC;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.topbar .back-btn:hover{background:#EBF0FF}
+.topbar .title{font-size:18px;font-weight:600;color:#2D3436}
+
+/* --- BDI Test --- */
+#bdi-screen,#emotion-screen,#analysis-screen{display:flex;flex-direction:column;height:100vh}
+.scroll-area{flex:1;overflow-y:auto;padding:20px}
+.progress{height:4px;background:#DFE6E9;border-radius:2px;margin-bottom:6px}
+.progress-fill{height:100%;background:#4B7BEC;border-radius:2px;transition:width .3s}
+.progress-txt{text-align:center;font-size:12px;color:#636E72;margin-bottom:14px}
+.q-category{font-size:19px;font-weight:700;color:#4B7BEC;margin-bottom:4px}
+.q-hint{font-size:13px;color:#636E72;margin-bottom:14px}
+.stmt{padding:14px 16px;background:#fff;border-radius:12px;margin-bottom:8px;border:2px solid transparent;cursor:pointer;display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.stmt.sel{background:#EBF0FF;border-color:#4B7BEC}
+.stmt .radio{width:20px;height:20px;border-radius:50%;border:2px solid #DFE6E9;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.stmt.sel .radio{border-color:#4B7BEC}
+.stmt.sel .radio::after{content:'';width:10px;height:10px;border-radius:50%;background:#4B7BEC}
+.next-btn{margin:16px 20px;padding:16px;border-radius:14px;background:#4B7BEC;color:#fff;font-size:16px;font-weight:600;text-align:center;cursor:pointer}
+.next-btn.disabled{background:#DFE6E9;cursor:default}
+
+/* --- BDI Results --- */
+.score-circle{width:110px;height:110px;border-radius:55px;border:5px solid #4B7BEC;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:10px auto}
+.score-num{font-size:38px;font-weight:800}
+.score-max{font-size:14px;color:#636E72;margin-top:-4px}
+.level-badge{display:inline-block;padding:6px 18px;border-radius:20px;color:#fff;font-weight:700;font-size:15px;text-align:center}
+.level-desc{text-align:center;color:#636E72;font-size:13px;margin:8px 0 16px}
+.subscales{display:flex;gap:10px;margin-bottom:16px}
+.subscale{flex:1;background:#fff;border-radius:14px;padding:16px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.subscale .val{font-size:26px;font-weight:700;color:#8854D0}
+.subscale .lbl{font-size:11px;color:#636E72;line-height:1.3}
+.interp{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:16px;font-size:14px;line-height:1.6}
+.interp .int-title{font-weight:600;margin-bottom:8px;font-size:16px}
+
+/* --- Emotions --- */
+.emotion-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.emotion-chip{padding:8px 16px;border-radius:25px;border:2px solid #ccc;background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;transition:all .15s}
+.emotion-chip.active{color:#fff}
+.entry-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.entry-card .time{font-size:12px;color:#636E72;margin-bottom:6px}
+.entry-tags{display:flex;gap:6px;flex-wrap:wrap}
+
+/* --- Analysis --- */
+.period-tabs{display:flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:16px}
+.period-tab{flex:1;text-align:center;padding:10px;border-radius:10px;font-size:14px;cursor:pointer;color:#636E72}
+.period-tab.active{background:#4B7BEC;color:#fff}
+.summary-row{display:flex;gap:10px;margin-bottom:14px}
+.summary-card{flex:1;border-radius:12px;padding:16px;text-align:center}
+.summary-card .val{font-size:24px;font-weight:700}
+.summary-card .lbl{font-size:11px;color:#636E72;margin-top:2px}
+.stat-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.stat-bar-bg{flex:1;height:8px;background:#F0F0F0;border-radius:4px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:4px}
+.loading{text-align:center;padding:40px;color:#636E72}
+.empty{text-align:center;padding:50px;color:#636E72}
+.empty .e-icon{font-size:48px;margin-bottom:10px}
+.placeholder-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:30px;text-align:center}
+.placeholder-screen .icon{font-size:64px;margin-bottom:14px}
+.placeholder-screen h2{font-size:22px;margin-bottom:8px;color:#2D3436}
+.placeholder-screen p{color:#636E72;font-size:14px;line-height:1.7}
+.menu-btn{margin-top:20px;padding:12px 28px;border-radius:12px;background:#4B7BEC;color:#fff;border:none;font-size:15px;cursor:pointer}
+
+/* --- Toast --- */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#2D3436;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:100;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+<div class="logo">🧠</div>
+<h1>Mental Health</h1>
+<p class="sub">Дневник эмоций и самодиагностика</p>
+<div class="card">
+<h2 id="auth-title">Вход</h2>
+<input id="auth-user" placeholder="Имя пользователя" autocomplete="off">
+<input id="auth-pass" type="password" placeholder="Пароль">
+<input id="auth-name" class="hidden" placeholder="Отображаемое имя">
+<button id="auth-btn">Войти</button>
+<div class="switch" id="auth-switch">Нет аккаунта? Зарегистрироваться</div>
+<div class="err" id="auth-err"></div>
+</div>
+</div>
+
+<!-- MENU -->
+<div id="menu-screen" class="hidden">
+<div class="greet">Добро пожаловать</div>
+<div class="greet-sub">Как вы себя чувствуете сегодня?</div>
+<div class="menu-grid">
+<div class="menu-card card-bdi" onclick="showBDI()"><div class="emoji">📋</div><div class="title">Проверить<br>состояние</div><div class="subtitle">Тест на депрессию Бека</div></div>
+<div class="menu-card card-diary" onclick="showEmotions()"><div class="emoji">📔</div><div class="title">Дневник<br>эмоций</div><div class="subtitle">Запись и анализ эмоций</div></div>
+<div class="menu-card card-process" onclick="showPlaceholder('Проработка','🔧')"><div class="emoji">🔧</div><div class="title">Проработка</div><div class="subtitle">Скоро появится</div></div>
+<div class="menu-card card-music" onclick="showPlaceholder('Фоновая музыка','🎵')"><div class="emoji">🎵</div><div class="title">Фоновая<br>музыка</div><div class="subtitle">Скоро появится</div></div>
+</div>
+<button class="menu-btn" style="width:100%;background:#DFE6E9;color:#636E72" onclick="logout()">Выйти</button>
+</div>
+
+<!-- BDI TEST -->
+<div id="bdi-screen" class="hidden">
+<div class="topbar"><div class="back-btn" onclick="goMenu()">←</div><div class="title">Тест на депрессию</div></div>
+<div class="scroll-area" id="bdi-scroll"></div>
+<div class="next-btn" id="bdi-next-btn" onclick="bdiNext()">Начать тест</div>
+</div>
+
+<!-- EMOTIONS -->
+<div id="emotion-screen" class="hidden">
+<div class="topbar"><div class="back-btn" onclick="goMenu()">←</div><div class="title">Дневник эмоций</div></div>
+<div class="scroll-area" id="emotion-scroll"></div>
+</div>
+
+<!-- ANALYSIS -->
+<div id="analysis-screen" class="hidden">
+<div class="topbar"><div class="back-btn" onclick="showEmotions()">←</div><div class="title">Аналитика</div></div>
+<div class="scroll-area" id="analysis-scroll"></div>
+</div>
+
+<!-- PLACEHOLDER -->
+<div id="placeholder-screen" class="hidden">
+<div class="placeholder-screen">
+<div class="icon" id="ph-icon"></div>
+<h2 id="ph-title"></h2>
+<p>Раздел находится в разработке</p>
+<button class="menu-btn" onclick="goMenu()">В меню</button>
+</div>
+</div>
+
+<script>
+// ──────────── STATE ────────────
+const API='http://localhost:8002';
+let token='',user=null,isRegister=false;
+
+let bdiQuestions=[],bdiIndex=0,bdiAnswers={},bdiScreen='start';
+let emotionsCatalog=[],selectedEmotions=[],emotionEntries=[];
+let analysisPeriod='week';
+
+// ──────────── HELPERS ────────────
+function show(id){
+  ['auth-screen','menu-screen','bdi-screen','emotion-screen','analysis-screen','placeholder-screen'].forEach(s=>{
+    const el=document.getElementById(s);if(el)el.classList.add('hidden');
+  });
+  const el=document.getElementById(id);if(el)el.classList.remove('hidden');
+}
+function $id(id){return document.getElementById(id)}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}
+
+async function api(method,path,body=null){
+  const headers={'Content-Type':'application/json'};
+  if(token)headers['Authorization']='Bearer '+token;
+  const opts={method,headers};
+  if(body)opts.body=JSON.stringify(body);
+  const r=await fetch(API+path,opts);
+  if(r.status===204)return null;
+  const data=await r.json();
+  if(!r.ok){
+    let msg='Ошибка';
+    if(Array.isArray(data.detail)){
+      msg=data.detail.map(e=>e.msg||JSON.stringify(e)).join('; ');
+    }else if(data.detail){
+      msg=String(data.detail);
+    }else{
+      msg='HTTP '+r.status;
+    }
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ──────────── AUTH ────────────
+function toggleAuth(){
+  isRegister=!isRegister;
+  $id('auth-title').textContent=isRegister?'Регистрация':'Вход';
+  $id('auth-name').classList.toggle('hidden',!isRegister);
+  $id('auth-btn').textContent=isRegister?'Зарегистрироваться':'Войти';
+  $id('auth-switch').textContent=isRegister?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться';
+  $id('auth-err').textContent='';
+}
+
+$id('auth-switch').onclick=toggleAuth;
+$id('auth-btn').onclick=async()=>{
+  const u=$id('auth-user').value.trim(),p=$id('auth-pass').value.trim();
+  if(!u||!p){$id('auth-err').textContent='Заполните все поля';return}
+  $id('auth-btn').disabled=true;
+  try{
+    if(isRegister){
+      const n=$id('auth-name').value.trim();
+      const d=await api('POST','/api/auth/register',{username:u,password:p,display_name:n||u});
+      token=d.access_token;user=d.user;
+    }else{
+      const d=await api('POST','/api/auth/login',{username:u,password:p});
+      token=d.access_token;user=d.user;
+    }
+    localStorage.setItem('mh_token',token);
+    localStorage.setItem('mh_user',JSON.stringify(user));
+    show('menu-screen');
+  }catch(e){$id('auth-err').textContent=e.message}
+  finally{$id('auth-btn').disabled=false}
+};
+
+// Auto-login
+(async()=>{
+  const t=localStorage.getItem('mh_token');
+  const u=localStorage.getItem('mh_user');
+  if(t&&u){token=t;user=JSON.parse(u);
+    try{await api('GET','/api/auth/me');show('menu-screen');return}catch(e){}
+  }
+  show('auth-screen');
+})();
+
+function logout(){token='';user=null;localStorage.clear();show('auth-screen')}
+
+// ──────────── BDI ────────────
+async function showBDI(){
+  show('bdi-screen');
+  bdiScreen='start';bdiIndex=0;bdiAnswers={};
+  $id('bdi-scroll').innerHTML=`<div class="loading">Загрузка вопросов...</div>`;
+  $id('bdi-next-btn').textContent='Начать тест';
+  $id('bdi-next-btn').classList.remove('disabled');
+  try{
+    const d=await api('GET','/api/bdi/questions');
+    bdiQuestions=d.questions;
+    renderBDIStart();
+  }catch(e){$id('bdi-scroll').innerHTML=`<div class="empty">Ошибка загрузки: ${e.message}</div>`}
+}
+
+function renderBDIStart(){
+  $id('bdi-scroll').innerHTML=`
+    <h2 style="text-align:center">📋 Шкала депрессии Бека</h2>
+    <p style="text-align:center;color:#636E72;margin-bottom:16px">Beck Depression Inventory (BDI)</p>
+    <div style="background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)">
+      <h3 style="color:#4B7BEC;margin-bottom:10px">Инструкция</h3>
+      <p style="font-size:14px;line-height:1.6">Внимательно прочитайте каждую группу утверждений. Выберите одно утверждение, которое лучше всего соответствует тому, как Вы себя чувствовали <b>НА ЭТОЙ НЕДЕЛЕ И СЕГОДНЯ</b>.</p>
+    </div>
+    <div style="background:#EBF0FF;border-radius:12px;padding:14px;margin-bottom:16px;font-size:13px">
+      <b>21 категория</b> · 0–3 балла каждая · Сумма 0–63 · ~5–10 минут
+    </div>
+    <p style="text-align:center;color:#E17055;font-size:12px">⚠️ Этот тест не является диагнозом</p>
+  `;
+}
+
+function bdiNext(){
+  if(bdiScreen==='start'){bdiScreen='questions';renderBDIQuestion();return}
+  if(bdiScreen==='questions'){
+    const q=bdiQuestions[bdiIndex];
+    if(bdiAnswers[q.category]===undefined)return;
+    if(bdiIndex<bdiQuestions.length-1){bdiIndex++;renderBDIQuestion();return}
+    // Weight loss check for q19
+    if(bdiAnswers['19']!==undefined && bdiAnswers['19']>0){
+      bdiScreen='weight';renderBDIWeight();return;
+    }
+    submitBDI();return;
+  }
+}
+
+function renderBDIQuestion(){
+  const q=bdiQuestions[bdiIndex];
+  const sel=bdiAnswers[q.category];
+  const pct=Math.round((bdiIndex+1)/bdiQuestions.length*100);
+  let html=`<div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+  html+=`<div class="progress-txt">Вопрос ${bdiIndex+1} из ${bdiQuestions.length}</div>`;
+  html+=`<div class="q-category">Категория ${q.category}</div>`;
+  html+=`<div class="q-hint">Выберите одно утверждение:</div>`;
+  q.statements.forEach((s,i)=>{
+    html+=`<div class="stmt${sel===i?' sel':''}" onclick="selectBDI(${q.category},${i})"><div class="radio"></div><div>${s}</div></div>`;
+  });
+  $id('bdi-scroll').innerHTML=html;
+  $id('bdi-next-btn').textContent=bdiIndex<bdiQuestions.length-1?'Далее':'Завершить тест';
+  $id('bdi-next-btn').classList.toggle('disabled',sel===undefined);
+  $id('bdi-scroll').scrollTop=0;
+}
+
+function selectBDI(cat,idx){
+  bdiAnswers[cat]=idx;
+  renderBDIQuestion();
+}
+
+function renderBDIWeight(){
+  $id('bdi-scroll').innerHTML=`
+    <h3 style="text-align:center;margin:30px 0">Дополнительный вопрос (пункт 19)</h3>
+    <p style="text-align:center;font-size:15px;margin-bottom:8px">Я намеренно стараюсь похудеть и ем меньше?</p>
+    <p style="text-align:center;color:#636E72;font-size:12px;margin-bottom:20px">>2 кг — >5 кг — >7 кг</p>
+    <div style="display:flex;justify-content:center;gap:16px">
+      <button onclick="submitBDI(true)" style="padding:12px 40px;border-radius:12px;background:#4B7BEC;color:#fff;border:none;font-size:16px;cursor:pointer">Да</button>
+      <button onclick="submitBDI(false)" style="padding:12px 40px;border-radius:12px;background:#DFE6E9;color:#2D3436;border:none;font-size:16px;cursor:pointer">Нет</button>
+    </div>
+  `;
+  $id('bdi-next-btn').classList.add('hidden');
+}
+
+async function submitBDI(wl=false){
+  $id('bdi-scroll').innerHTML='<div class="loading">Обработка результатов...</div>';
+  $id('bdi-next-btn').classList.add('hidden');
+  try{
+    const ans={};for(let i=1;i<=21;i++){const v=bdiAnswers[String(i)];ans[String(i)]=v!==undefined?v:0}
+    const r=await api('POST','/api/bdi/submit',{answers:ans,intentional_weight_loss:wl});
+    renderBDIResult(r);
+  }catch(e){$id('bdi-scroll').innerHTML=`<div class="empty">Ошибка: ${e.message}</div>`}
+}
+
+function renderBDIResult(r){
+  const colors={none:'#00B894',mild:'#FDCB6E',moderate:'#E17055',severe:'#D63031',extreme:'#8B0000'};
+  const labels={none:'Норма',mild:'Лёгкая',moderate:'Умеренная',severe:'Выраженная',extreme:'Тяжёлая'};
+  const c=colors[r.level]||'#4B7BEC';
+  let h='';
+  h+=`<div class="score-circle" style="border-color:${c}"><div class="score-num" style="color:${c}">${r.total_score}</div><div class="score-max">/ 63</div></div>`;
+  h+=`<div style="text-align:center;margin-bottom:6px"><span class="level-badge" style="background:${c}">${labels[r.level]||r.level}</span></div>`;
+  h+=`<div class="level-desc">${r.level_label}</div>`;
+  h+=`<div class="subscales"><div class="subscale"><div class="val">${r.cognitive_affective}</div><div class="lbl">Когнитивно-аффективная</div></div><div class="subscale"><div class="val">${r.somatic}</div><div class="lbl">Соматические проявления</div></div></div>`;
+  h+=`<div class="interp"><div class="int-title">📝 Интерпретация</div>${r.interpretation.replace(/\n/g,'<br>')}</div>`;
+  h+=`<button class="menu-btn" style="width:100%;margin-bottom:8px" onclick="goMenu()">Вернуться в меню</button>`;
+  $id('bdi-scroll').innerHTML=h;
+}
+
+// ──────────── EMOTIONS ────────────
+async function showEmotions(){
+  show('emotion-screen');
+  await loadEmotionData();
+  renderEmotionScreen();
+}
+
+async function loadEmotionData(){
+  try{
+    const [cat,entries]=await Promise.all([
+      api('GET','/api/emotions/catalog'),
+      api('GET','/api/emotions/?limit=50')
+    ]);
+    emotionsCatalog=cat;emotionEntries=entries.entries||[];
+  }catch(e){console.error(e)}
+}
+
+function renderEmotionScreen(){
+  let h='';
+  h+=`<div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)">`;
+  h+=`<h3 style="margin-bottom:4px">Как вы себя чувствуете?</h3>`;
+  h+=`<p style="font-size:12px;color:#636E72;margin-bottom:12px">Выберите одну или несколько эмоций</p>`;
+  h+=`<div class="emotion-chips">`;
+  emotionsCatalog.forEach(e=>{
+    const active=selectedEmotions.includes(e.id);
+    h+=`<div class="emotion-chip${active?' active':''}" style="${active?'background:'+e.color:''};border-color:${e.color}" onclick="toggleEmotion('${e.id}')">${e.label.split(' — ')[0]}</div>`;
+  });
+  h+=`</div>`;
+  h+=`<textarea id="emotion-note" placeholder="Заметка (необязательно)..." style="width:100%;padding:12px;border-radius:10px;border:1px solid #DFE6E9;background:#F5F6FA;font-size:14px;min-height:50px;resize:vertical;margin-top:10px"></textarea>`;
+  h+=`<button onclick="saveEmotion()" style="margin-top:10px;padding:10px 24px;border-radius:12px;background:#8854D0;color:#fff;border:none;font-size:14px;font-weight:600;cursor:pointer" ${selectedEmotions.length===0?'disabled':''}>Сохранить</button>`;
+  h+=`</div>`;
+
+  // Analysis link
+  h+=`<div onclick="showAnalysis()" style="background:#8854D015;border:1px solid #8854D030;border-radius:12px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-weight:500;color:#8854D0">📊 Анализ за неделю / месяц / год</span><span style="color:#8854D0">→</span></div>`;
+
+  // Entries
+  if(emotionEntries.length===0){
+    h+=`<div class="empty"><div class="e-icon">📝</div><h3>Нет записей</h3><p>Начните вести дневник эмоций</p></div>`;
+  }else{
+    h+=`<h3 style="margin-bottom:10px">Последние записи</h3>`;
+    emotionEntries.forEach(entry=>{
+      h+=`<div class="entry-card"><div class="time">${new Date(entry.felt_at).toLocaleString('ru')}</div><div class="entry-tags">`;
+      entry.emotions.forEach(em=>{
+        const info=emotionsCatalog.find(e=>e.id===em);
+        h+=`<span style="padding:4px 10px;border-radius:15px;font-size:12px;background:${(info?.color||'#ccc')}20;color:${info?.color||'#333'}">${info?info.label.split(' — ')[0]:em}</span>`;
+      });
+      h+=`</div>`;
+      if(entry.note)h+=`<div style="font-size:12px;color:#636E72;margin-top:4px;font-style:italic">${entry.note}</div>`;
+      h+=`</div>`;
+    });
+  }
+  $id('emotion-scroll').innerHTML=h;
+}
+
+function toggleEmotion(id){
+  if(selectedEmotions.includes(id))selectedEmotions=selectedEmotions.filter(e=>e!==id);
+  else selectedEmotions.push(id);
+  renderEmotionScreen();
+}
+
+async function saveEmotion(){
+  if(selectedEmotions.length===0)return;
+  const note=$id('emotion-note')?.value||'';
+  try{
+    await api('POST','/api/emotions/',{emotions:selectedEmotions,note,intensity:3});
+    selectedEmotions=[];
+    await loadEmotionData();
+    renderEmotionScreen();
+    toast('✅ Эмоция сохранена');
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+
+// ──────────── ANALYSIS ────────────
+async function showAnalysis(){
+  show('analysis-screen');
+  await renderAnalysis();
+}
+
+async function renderAnalysis(){
+  $id('analysis-scroll').innerHTML='<div class="loading">Загрузка...</div>';
+  try{
+    let ep='/api/emotions/analysis/'+analysisPeriod;
+    if(analysisPeriod==='week')ep='/api/emotions/analysis/week';
+    else if(analysisPeriod==='month')ep='/api/emotions/analysis/month';
+    else if(analysisPeriod==='year')ep='/api/emotions/analysis/year';
+    else ep='/api/emotions/analysis/all';
+    const data=await api('GET',ep);
+    if(!data||data.total_entries===0){
+      $id('analysis-scroll').innerHTML=`<div class="empty"><div class="e-icon">📊</div><h3>Нет данных</h3><p>За выбранный период нет записей</p></div>`;
+      return;
+    }
+    const trends={improving:'📉 Улучшение',stable:'➡️ Стабильно',worsening:'📈 Ухудшение'};
+    let h='';
+    h+=`<h2 style="margin-bottom:4px">📊 Аналитика эмоций</h2>`;
+    h+=`<p style="color:#636E72;font-size:12px;margin-bottom:14px">${data.start_date} — ${data.end_date}</p>`;
+    // Tabs
+    h+=`<div class="period-tabs">`;
+    ['week','month','year','all'].forEach(p=>{
+      h+=`<div class="period-tab${analysisPeriod===p?' active':''}" onclick="analysisPeriod='${p}';renderAnalysis()">${p==='week'?'Неделя':p==='month'?'Месяц':p==='year'?'Год':'Всё'}</div>`;
+    });
+    h+=`</div>`;
+    // Summary
+    h+=`<div class="summary-row">`;
+    h+=`<div class="summary-card" style="background:#4B7BEC10"><div class="val" style="color:#4B7BEC">${data.total_entries}</div><div class="lbl">Записей</div></div>`;
+    h+=`<div class="summary-card" style="background:#8854D010"><div class="val" style="color:#8854D0">${data.total_emotions}</div><div class="lbl">Эмоций</div></div>`;
+    if(data.trend)h+=`<div class="summary-card" style="background:#74B9FF15"><div class="val">${trends[data.trend]?.charAt(0)||'➡️'}</div><div class="lbl">${trends[data.trend]||'—'}</div></div>`;
+    h+=`</div>`;
+    // Dominant
+    if(data.dominant_emotion){
+      h+=`<div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)"><span style="color:#636E72;font-size:12px">Преобладающая: </span><b>${data.dominant_label}</b></div>`;
+    }
+    // Stats bars
+    h+=`<div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)"><h4 style="margin-bottom:12px">Статистика по эмоциям</h4>`;
+    (data.emotion_stats||[]).forEach(s=>{
+      if(s.count===0)return;
+      h+=`<div class="stat-row"><span style="width:70px;font-size:12px">${s.label.split(' — ')[0]}</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${Math.max(s.percentage,3)}%;background:${s.color}"></div></div><span style="width:55px;text-align:right;font-size:11px;color:#636E72">${s.count} (${s.percentage}%)</span></div>`;
+    });
+    h+=`</div>`;
+    // Timeline
+    if(data.timeline&&data.timeline.length>0){
+      h+=`<div style="background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)"><h4 style="margin-bottom:12px">Дневная динамика</h4>`;
+      data.timeline.slice(-10).forEach(d=>{
+        h+=`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F5F6FA;font-size:13px"><span style="width:55px;color:#636E72;font-size:11px">${new Date(d.date).toLocaleDateString('ru',{day:'numeric',month:'short'})}</span><span style="flex:1">${d.emotions.map(e=>{const i=emotionsCatalog.find(c=>c.id===e);return i?i.label.split(' — ')[0]:e}).join(', ')}</span><b>${d.count}</b></div>`;
+      });
+      h+=`</div>`;
+    }
+    $id('analysis-scroll').innerHTML=h;
+  }catch(e){$id('analysis-scroll').innerHTML=`<div class="empty">Ошибка: ${e.message}</div>`}
+}
+
+// ──────────── NAVIGATION ────────────
+function goMenu(){show('menu-screen')}
+function showPlaceholder(title,icon){
+  show('placeholder-screen');
+  $id('ph-title').textContent=title;
+  $id('ph-icon').textContent=icon;
+}
+// ──────────── SERVICE WORKER ────────────
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('SW failed:',e));
+}
+</script>
+</body>
+</html>
